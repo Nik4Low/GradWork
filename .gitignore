@@ -22,6 +22,8 @@ Desktop.ini
 
 # Local runtime logs
 logs/
+debug-*.log
+*.log
 
 # Secrets / local
 .env
