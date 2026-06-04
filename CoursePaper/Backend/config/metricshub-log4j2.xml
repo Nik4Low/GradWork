@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Minimal logging for Windows zip install: no RoutingAppender ctx vars at startup -->
+<Configuration status="WARN">
+	<Appenders>
+		<Console name="Console" target="SYSTEM_OUT">
+			<PatternLayout pattern="[%date{ISO8601}][%-5level][%logger{36}] %m%n" />
+		</Console>
+		<RollingFile name="GlobalFile"
+			fileName="C:/ProgramData/MetricsHub/logs/metricshub-agent.log"
+			filePattern="C:/ProgramData/MetricsHub/logs/metricshub-agent-%d{yyyy-MM-dd}-%i.log.gz">
+			<PatternLayout pattern="[%date{ISO8601}][%-5level][%logger{36}] %m%n" />
+			<Policies>
+				<TimeBasedTriggeringPolicy />
+				<SizeBasedTriggeringPolicy size="50 MB" />
+			</Policies>
+			<DefaultRolloverStrategy max="7" />
+		</RollingFile>
+	</Appenders>
+	<Loggers>
+		<Root level="info">
+			<AppenderRef ref="Console" />
+			<AppenderRef ref="GlobalFile" />
+		</Root>
+		<Logger name="org.metricshub.agent" level="info" additivity="false">
+			<AppenderRef ref="Console" />
+			<AppenderRef ref="GlobalFile" />
+		</Logger>
+	</Loggers>
+</Configuration>

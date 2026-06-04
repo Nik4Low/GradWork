@@ -1,0 +1,9 @@
+﻿{"data":{"apiBase":"http://localhost:8083"},"hypothesisId":"A","message":"Smoke check started","runId":"check-134755","sessionId":"bdac21","timestamp":1780310875040,"location":"check-system.ps1:start"}
+{"data":{"pid":9300,"listening":true},"hypothesisId":"C","message":"Port 8083 status","runId":"check-134755","sessionId":"bdac21","timestamp":1780310876515,"location":"check-system.ps1:port"}
+{"data":{"error":"Удаленный сервер возвратил ошибку: (403) Запрещено."},"hypothesisId":"C","message":"Health check failed","runId":"check-134755","sessionId":"bdac21","timestamp":1780310876581,"location":"check-system.ps1:health"}
+{"data":{"apiBase":"http://localhost:8083"},"hypothesisId":"A","message":"Smoke check started","runId":"check-134944","sessionId":"bdac21","timestamp":1780310984042,"location":"check-system.ps1:start"}
+{"data":{"pid":9300,"listening":true},"hypothesisId":"C","message":"Port 8083 status","runId":"check-134944","sessionId":"bdac21","timestamp":1780310984298,"location":"check-system.ps1:port"}
+{"data":{"error":"Удаленный сервер возвратил ошибку: (403) Запрещено."},"hypothesisId":"C","message":"Health check failed","runId":"check-134944","sessionId":"bdac21","timestamp":1780310984346,"location":"check-system.ps1:health"}
+{"data":{"apiBase":"http://localhost:8083"},"hypothesisId":"A","message":"Smoke check started","runId":"check-135123","sessionId":"bdac21","timestamp":1780311083411,"location":"check-system.ps1:start"}
+{"data":{"pid":9300,"listening":true},"hypothesisId":"C","message":"Port 8083 status","runId":"check-135123","sessionId":"bdac21","timestamp":1780311083642,"location":"check-system.ps1:port"}
+{"data":{"error":"Удаленный сервер возвратил ошибку: (403) Запрещено."},"hypothesisId":"C","message":"Health check failed","runId":"check-135123","sessionId":"bdac21","timestamp":1780311083690,"location":"check-system.ps1:health"}

@@ -1,0 +1,71 @@
+{
+  "levels": {
+    "main": {
+      "name": "Lab Network (lab.local)",
+      "nodes": {
+        "db_server": {
+          "name": "DB-SERVER",
+          "stationName": "DB-SERVER",
+          "shape": "rect",
+          "color": "#ef5350",
+          "size": 22,
+          "deviceType": "server",
+          "ipAddress": "192.168.10.1",
+          "macAddress": "08:00:27:F9:9A:2C",
+          "operatingSystem": "Windows Server 2019",
+          "department": "Infrastructure",
+          "status": "online",
+          "cpuLoad": 0,
+          "memoryLoad": 0,
+          "networkInKbps": 0,
+          "networkOutKbps": 0,
+          "domainName": "lab.local",
+          "serverDomainName": "lab.local",
+          "serverDns": "127.0.0.1",
+          "addressingType": "static",
+          "subnetMask": "255.255.255.0",
+          "gateway": "",
+          "dnsServers": "127.0.0.1"
+        },
+        "workstation": {
+          "name": "WORKSTATION",
+          "stationName": "WORKSTATION",
+          "shape": "circle",
+          "color": "#42a5f5",
+          "size": 18,
+          "deviceType": "workstation",
+          "ipAddress": "192.168.10.2",
+          "macAddress": "",
+          "operatingSystem": "Windows 11",
+          "department": "Users",
+          "status": "online",
+          "cpuLoad": 0,
+          "memoryLoad": 0,
+          "networkInKbps": 0,
+          "networkOutKbps": 0,
+          "domainName": "lab.local",
+          "workstationDomain": "lab.local",
+          "addressingType": "static",
+          "subnetMask": "255.255.255.0",
+          "gateway": "192.168.10.1",
+          "dnsServers": "192.168.10.1"
+        }
+      },
+      "edges": {
+        "edge_1": {
+          "source": "db_server",
+          "target": "workstation",
+          "color": "#78909c",
+          "label": "Internal Network"
+        }
+      }
+    }
+  },
+  "layouts": {
+    "main": {
+      "db_server": { "x": -80, "y": -20 },
+      "workstation": { "x": 80, "y": 100 }
+    }
+  },
+  "edges": {}
+}

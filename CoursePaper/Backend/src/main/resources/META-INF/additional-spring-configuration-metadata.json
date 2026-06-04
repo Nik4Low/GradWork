@@ -1,0 +1,27 @@
+{
+  "properties": [
+    {
+      "name": "monitoring.transport",
+      "type": "java.lang.String",
+      "description": "Metrics collection: ssh, metricshub, or none (tests)."
+    },
+    {
+      "name": "monitoring.metricshub.supplement-ssh",
+      "type": "java.lang.Boolean",
+      "description": "When transport=metricshub, also poll station_targets via SSH PowerShell script."
+    },
+    {
+      "name": "monitoring.metricshub.otlp-path",
+      "type": "java.lang.String",
+      "description": "HTTP path for OTLP/HTTP metrics push from MetricsHub agent."
+    }
+  ],
+  "ignored": {
+    "properties": [
+      { "name": "monitoring.winrm.user" },
+      { "name": "monitoring.winrm.password" },
+      { "name": "monitoring.winrm.timeout-sec" },
+      { "name": "monitoring.winrm.mark-offline-on-failure" }
+    ]
+  }
+}

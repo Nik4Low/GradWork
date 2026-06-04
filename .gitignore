@@ -1,0 +1,35 @@
+# IDE
+.idea/
+*.iml
+.vscode/
+.project
+.classpath
+.settings/
+
+# Backend
+CoursePaper/Backend/target/
+CoursePaper/Backend/.mvn/wrapper/maven-wrapper.jar
+CoursePaper/Backend/HELP.md
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/*.log
+
+# OS
+Thumbs.db
+Desktop.ini
+
+# Local runtime logs
+logs/
+
+# Secrets / local
+.env
+.env.*
+*.local.properties
+application-local.properties
+
+# Build artifacts
+*.class
+*.jar
+!**/src/**/target/

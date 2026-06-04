@@ -1,0 +1,39 @@
+# Copy variable names to Windows Machine env-vars (PowerShell as Administrator):
+#
+# [Environment]::SetEnvironmentVariable("DB_URL", "jdbc:postgresql://lab-dc.lab.local:5432/mchs_monitoring", "Machine")
+# [Environment]::SetEnvironmentVariable("DB_USER", "app_user", "Machine")
+# [Environment]::SetEnvironmentVariable("DB_PASSWORD", "<app_user password>", "Machine")
+# [Environment]::SetEnvironmentVariable("JWT_SECRET", "<base64, >= 32 bytes for HS256>", "Machine")
+# SSH / MetricsHub polling: OpenSSH Server on lab hosts (setup-lab-openssh.ps1)
+# [Environment]::SetEnvironmentVariable("WINRM_USER", "LAB\\monitor", "Machine")
+# [Environment]::SetEnvironmentVariable("WINRM_PASSWORD", "<monitor password>", "Machine")
+# Optional LDAP discovery (dev): same creds or dedicated bind account
+# [Environment]::SetEnvironmentVariable("MONITORING_LDAP_USER", "LAB\\monitor", "Machine")
+# [Environment]::SetEnvironmentVariable("MONITORING_LDAP_PASSWORD", "<password>", "Machine")
+# MetricsHub: .\scripts\install-metricshub-dev.ps1 then .\scripts\run-all-dev.ps1
+# Optional key auth: [Environment]::SetEnvironmentVariable("MONITORING_SSH_KEY_PATH", "C:\\Users\\...\\id_rsa", "Machine")
+#
+# LAB-DEV dev run:  mvn spring-boot:run -Dspring-boot.run.profiles=dev
+# LAB-DC prod run:  java -jar backend.jar --spring.profiles.active=prod
+#
+# Do NOT commit application-local.properties with real passwords.
+
+DB_URL=
+DB_USER=
+DB_PASSWORD=
+JWT_SECRET=
+WINRM_USER=
+WINRM_PASSWORD=
+CORS_ALLOWED_ORIGINS=http://localhost:8080,http://127.0.0.1:8080,http://localhost:5500,http://127.0.0.1:5500
+ENCRYPTION_KEY=
+
+# Monitoring (see application.properties for defaults)
+# monitoring.transport=ssh|metricshub|none
+# monitoring.poll.pool-size=8
+# monitoring.ssh.connect-timeout-sec=5
+# monitoring.ssh.command-timeout-sec=25
+# monitoring.health.stale-after-sec=25
+# monitoring.health.offline-after-sec=90
+# monitoring.circuit.failure-threshold=3
+# monitoring.discovery.ad.enabled=false
+# monitoring.metricshub.skip-ssh-if-otlp-fresh-sec=20
