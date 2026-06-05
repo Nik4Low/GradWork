@@ -69,6 +69,34 @@ class OtlpMetricsIngestServiceTest {
         org.junit.jupiter.api.Assertions.assertEquals("offline", snap.getStatus());
     }
 
+    @Test
+    void ingest_diskOnly_doesNotTouchLastSeen() throws InvalidProtocolBufferException {
+        when(hostTargetResolver.resolveNodeId("LAB-DEV")).thenReturn(Optional.of("lab-dev"));
+
+        ResourceMetrics rm = ResourceMetrics.newBuilder()
+                .setResource(Resource.newBuilder().addAttributes(kv("host.name", "LAB-DEV")))
+                .addScopeMetrics(ScopeMetrics.newBuilder()
+                        .addMetrics(gauge("metricshub.host.observed", 1.0))
+                        .addMetrics(gauge("system.filesystem.utilization{mountpoint=\"C:\\\\\"}", 0.42)))
+                .build();
+        service.ingest(ExportMetricsServiceRequest.newBuilder().addResourceMetrics(rm).build().toByteArray());
+
+        verify(snapshotProcessor).saveAndApply(any(MetricSnapshot.class), eq("lab-dev"));
+        verify(stationTargetRepo, org.mockito.Mockito.never()).save(any());
+    }
+
+    @Test
+    void toSnapshot_mapsDiskUtilization() {
+        ResourceMetrics rm = ResourceMetrics.newBuilder()
+                .setResource(Resource.newBuilder().addAttributes(kv("host.name", "LAB-DEV")))
+                .addScopeMetrics(ScopeMetrics.newBuilder()
+                        .addMetrics(gauge("system.filesystem.utilization{mountpoint=\"C:\\\\\"}", 0.42)))
+                .build();
+        MetricSnapshot snap = service.toSnapshot(rm);
+        org.junit.jupiter.api.Assertions.assertNotNull(snap.getDiskUsageJson());
+        org.junit.jupiter.api.Assertions.assertTrue(snap.getDiskUsageJson().contains("usedPercent"));
+    }
+
     private static ExportMetricsServiceRequest sampleRequest(String host, double cpuUtil, double observed) {
         return ExportMetricsServiceRequest.newBuilder()
                 .addResourceMetrics(sampleResourceMetrics(host, cpuUtil, observed))

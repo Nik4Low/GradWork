@@ -30,7 +30,7 @@ public class StationHealthService {
         if (target == null || target.getId() == null) {
             return STATUS_OFFLINE;
         }
-        if (circuitBreaker.isCircuitOpenForHealth(target.getId())) {
+        if (useCircuitBreaker() && circuitBreaker.isCircuitOpenForHealth(target.getId())) {
             return STATUS_OFFLINE;
         }
         LocalDateTime lastSeen = target.getLastSeenAt();
@@ -62,12 +62,16 @@ public class StationHealthService {
             return;
         }
         String raw = dto.getStatus() != null ? dto.getStatus().toLowerCase(Locale.ROOT) : STATUS_OFFLINE;
-        if (targetId != null && circuitBreaker.isCircuitOpenForHealth(targetId)) {
+        if (useCircuitBreaker() && targetId != null && circuitBreaker.isCircuitOpenForHealth(targetId)) {
             dto.setStatus(STATUS_OFFLINE);
             return;
         }
         if (!STATUS_ONLINE.equals(raw) && !STATUS_STALE.equals(raw)) {
             dto.setStatus(STATUS_OFFLINE);
         }
+    }
+
+    private boolean useCircuitBreaker() {
+        return "ssh".equalsIgnoreCase(monitoringProperties.getTransport());
     }
 }

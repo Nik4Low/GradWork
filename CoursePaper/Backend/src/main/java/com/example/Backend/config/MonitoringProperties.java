@@ -35,8 +35,8 @@ public class MonitoringProperties {
     }
 
     public static class Health {
-        private int staleAfterSec = 25;
-        private int offlineAfterSec = 90;
+        private int staleAfterSec = 40;
+        private int offlineAfterSec = 120;
 
         public int getStaleAfterSec() { return staleAfterSec; }
         public void setStaleAfterSec(int staleAfterSec) { this.staleAfterSec = staleAfterSec; }
@@ -62,12 +62,14 @@ public class MonitoringProperties {
         private long intervalMs = 300_000;
         private final Topology topology = new Topology();
         private final Ad ad = new Ad();
+        private final Dns dns = new Dns();
 
         public long getIntervalMs() { return intervalMs; }
         public void setIntervalMs(long intervalMs) { this.intervalMs = intervalMs; }
 
         public Topology getTopology() { return topology; }
         public Ad getAd() { return ad; }
+        public Dns getDns() { return dns; }
 
         public static class Topology {
             private boolean enabled = true;
@@ -106,6 +108,43 @@ public class MonitoringProperties {
                 return user != null && !user.isBlank()
                         && password != null && !password.isBlank();
             }
+        }
+
+        public static class Dns {
+            private boolean enabled = false;
+            private String zone = "lab.local";
+            private String server = "192.168.10.1";
+            private String serverHost = "lab-dc";
+            private String subnetCidr = "192.168.10.0/24";
+            private String excludePatterns = "";
+            private int disableAfterMissedCycles = 3;
+            private String scriptPath = "";
+
+            public boolean isEnabled() { return enabled; }
+            public void setEnabled(boolean enabled) { this.enabled = enabled; }
+
+            public String getZone() { return zone; }
+            public void setZone(String zone) { this.zone = zone; }
+
+            public String getServer() { return server; }
+            public void setServer(String server) { this.server = server; }
+
+            public String getServerHost() { return serverHost; }
+            public void setServerHost(String serverHost) { this.serverHost = serverHost; }
+
+            public String getSubnetCidr() { return subnetCidr; }
+            public void setSubnetCidr(String subnetCidr) { this.subnetCidr = subnetCidr; }
+
+            public String getExcludePatterns() { return excludePatterns; }
+            public void setExcludePatterns(String excludePatterns) { this.excludePatterns = excludePatterns; }
+
+            public int getDisableAfterMissedCycles() { return disableAfterMissedCycles; }
+            public void setDisableAfterMissedCycles(int disableAfterMissedCycles) {
+                this.disableAfterMissedCycles = disableAfterMissedCycles;
+            }
+
+            public String getScriptPath() { return scriptPath; }
+            public void setScriptPath(String scriptPath) { this.scriptPath = scriptPath; }
         }
     }
 

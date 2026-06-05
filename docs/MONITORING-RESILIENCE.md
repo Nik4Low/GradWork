@@ -12,17 +12,19 @@
 
 ## 2. Архитектура после рефакторинга
 
-### 2.1 Discovery
+### 2.1 Discovery (DNS → station_targets)
 
+- `DnsZoneDiscoveryService` — обход DNS-зоны `lab.local` на lab-dc (`Get-DnsServerResourceRecord`, fallback AXFR), фильтр `192.168.10.0/24`.
 - `TopologyTargetDiscoveryService` — узлы `NodeRole.DEVICE` с IP → upsert `station_targets`.
-- `AdTargetDiscoveryService` — LDAP computers (`monitoring.discovery.ad.enabled=true` в dev).
-- `TargetRegistryService` — merge при `ApplicationReadyEvent` и по `@Scheduled` (`monitoring.discovery.interval-ms`).
+- `TargetRegistryService` — merge при `ApplicationReadyEvent` и по `@Scheduled` (`monitoring.discovery.interval-ms`); приоритет **dns > ad > topology**; lifecycle DNS-целей (`missing_discovery_cycles`, disable после 3 пропусков).
+- `MetricshubConfigGeneratorService` — генерация `metricshub.yaml` из enabled `station_targets` (SSH hostname = FQDN), debounced reload агента.
 
-### 2.2 Parallel poll
+### 2.2 Опрос (MetricsHub-only в dev)
 
-- `MonitoringPollScheduler` — `@Scheduled(fixedDelay)` → для каждого enabled target `executor.submit(() -> worker.pollById(id))`.
-- `TargetPollWorker` — SSH через `SshjRemoteExecutor` (TCP probe 5 s, command 25 s).
-- `TargetPollCircuitBreaker` — in-memory; 3 connect-fail → open 300 s; probe ~60 s.
+- **Единственный канал опроса** — MetricsHub agent (`collectPeriod: 25s`, SSH к хостам по FQDN) → OTLP `http/protobuf` → `OtlpMetricsIngestService`.
+- Backend SSH supplement **отключён** (`monitoring.metricshub.supplement-ssh=false`).
+- `MonitoringPollScheduler` / `TargetPollWorker` — только при `transport=ssh` или `supplement-ssh=true` (legacy).
+- `TargetPollCircuitBreaker` — учитывается в health только при `transport=ssh`.
 
 ### 2.3 Health
 
@@ -41,10 +43,12 @@
 
 ### 2.5 MetricsHub
 
-- OTLP в `config/metricshub-lab.yaml.example`: `http/protobuf` → `http://127.0.0.1:8083/internal/v1/metrics`.
-- `HostTargetResolver` — `LAB-DC` → `lab-dc`.
-- `OtlpMetricsIngestService` — `saveAndApply(snap, nodeId)`, `touchLastSeen`, event с `stationId`.
-- `skip-ssh-if-otlp-fresh-sec` — не дублировать SSH сразу после OTLP.
+- Шаблон `config/metricshub-lab.yaml.example` — otel + `${GENERATED_RESOURCES}`; resources пишет backend.
+- OTLP: `http/protobuf` → `http://127.0.0.1:8083/internal/v1/metrics`.
+- `HostTargetResolver` — match по `station_targets.id` / `hostname` (без hardcoded map).
+- `OtlpMetricsIngestService` — CPU/RAM/disk/network + `metricshub.host.observed`, `touchLastSeen`, WS patch.
+- Health: `stale-after-sec=40`, `offline-after-sec=120` (согласовано с `collectPeriod: 25s`).
+- Запуск стека: **Backend → MetricsHub → Frontend** (`run-all-dev.ps1`).
 
 ## 3. Удалённые / deprecated
 
@@ -65,11 +69,13 @@ com.example.Backend.services.monitoring.*
   StationHealthService
 
 com.example.Backend.services.discovery.*
+  DnsZoneDiscoveryService
   TopologyTargetDiscoveryService
   AdTargetDiscoveryService
   TargetRegistryService
 
 com.example.Backend.services.metricshub.*
+  MetricshubConfigGeneratorService
   HostTargetResolver
   OtlpMetricsIngestService
 

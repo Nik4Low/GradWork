@@ -1,0 +1,64 @@
+---
+extends:
+- ../../semconv/System
+
+connector:
+  displayName: MCHS Windows SSH System
+  platforms: Microsoft Windows
+  reliesOn: OpenSSH and PowerShell CIM
+  information: Collects CPU, memory, network and disk metrics from Windows hosts over SSH using local PowerShell CIM queries.
+  version: 1.0
+  detection:
+    appliesTo:
+    - nt
+    criteria:
+    - type: commandLine
+      commandLine: PowerShell.exe -NoProfile -Command "if ($env:OS -eq 'Windows_NT') { 'Windows' } else { 'NotWindows' }"
+      expectedResult: Windows
+      errorMessage: Not a Windows host or SSH shell is not PowerShell.
+    tags: [ system, windows, mchs ]
+
+monitors:
+  host_system:
+    simple:
+      sources:
+        systemMetrics:
+          type: commandLine
+          commandLine: PowerShell.exe -NoProfile -NonInteractive -Command "$cpu=(Get-CimInstance Win32_Processor|Measure-Object LoadPercentage -Average).Average;$os=Get-CimInstance Win32_OperatingSystem;$memPct=if($os.TotalVisibleMemorySize -gt 0){[math]::Round((1-$os.FreePhysicalMemory/$os.TotalVisibleMemorySize)*100,1)}else{0};$n=Get-CimInstance Win32_PerfFormattedData_Tcpip_NetworkInterface;$rx=($n|Measure-Object BytesReceivedPersec -Sum).Sum;$tx=($n|Measure-Object BytesSentPersec -Sum).Sum;Write-Output \"0;$([math]::Round($cpu,1));$memPct;$rx;$tx\""
+          timeout: 120
+          computes:
+          - type: divide
+            column: 2
+            value: 100
+          - type: divide
+            column: 3
+            value: 100
+      mapping:
+        source: ${source::systemMetrics}
+        attributes:
+          id: host
+        metrics:
+          system.cpu.utilization: $2
+          system.memory.utilization: $3
+          system.network.io{direction="receive"}: $4
+          system.network.io{direction="transmit"}: $5
+
+  filesystem:
+    keys: [id]
+    simple:
+      type: multiInstance
+      sources:
+        disks:
+          type: commandLine
+          commandLine: PowerShell.exe -NoProfile -NonInteractive -Command "Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | ForEach-Object { $u=[math]::Round((1-$_.FreeSpace/$_.Size)*100,1); Write-Output \"$($_.DeviceID);$u\" }"
+          timeout: 120
+          computes:
+          - type: divide
+            column: 2
+            value: 100
+      mapping:
+        source: ${source::disks}
+        attributes:
+          id: $1
+        metrics:
+          system.filesystem.utilization{mountpoint="$1"}: $2

@@ -265,6 +265,7 @@ public class TopologySeedService {
         target.setIpOverride(ipOverride);
 
         target.setEnabled(enabled);
+        target.setDiscoverySource("manual");
 
         stationTargetRepo.save(target);
 

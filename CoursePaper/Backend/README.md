@@ -37,7 +37,7 @@ cd testGradWork\CoursePaper\Backend
 .\scripts\apply-metricshub-lab-config.ps1   # C:\ProgramData\MetricsHub\config\metricshub.yaml
 ```
 
-**One command (3 windows: MetricsHub, Backend, Frontend):**
+**One command (3 windows: Backend, MetricsHub, Frontend):**
 
 ```powershell
 .\scripts\run-all-dev.ps1
@@ -51,9 +51,11 @@ Or separately:
 
 If you see Log4j errors about `${ctx:outputDirectory}`, re-run `apply-metricshub-lab-config.ps1` and use the updated `run-metricshub-dev.ps1` (Java launcher + `metricshub-log4j2.xml`). Do **not** start `MetricsHubServiceManager.exe` directly on the zip install.
 
-Dev profile uses `monitoring.transport=metricshub` (OTLP **http/protobuf** to `/internal/v1/metrics`) plus `monitoring.metricshub.supplement-ssh=true` (SSH supplement when OTLP is stale).
+Dev profile uses `monitoring.transport=metricshub` (OTLP **http/protobuf** to `/internal/v1/metrics`), `supplement-ssh=false` (опрос только через MetricsHub agent). DNS discovery (`monitoring.discovery.dns.enabled=true`) заполняет `station_targets` и генерирует `metricshub.yaml`.
 
-**OTLP smoke:** start backend on 8083 first, then `apply-metricshub-lab-config.ps1` and `run-metricshub-dev.ps1`. Agent log must not show `GrpcClient UNAVAILABLE` (use `http/protobuf` only in yaml).
+**OTLP smoke:** start backend on 8083 first (discovery sync + yaml gen), then `run-metricshub-dev.ps1`. Agent log must not show `GrpcClient UNAVAILABLE` (use `http/protobuf` only in yaml).
+
+**DNS:** `scripts/discover-dns-zone.ps1` — zone walk на lab-dc; требует модуль DnsServer и права чтения зоны `lab.local`.
 
 Template without secrets: `config/metricshub-lab.yaml.example`.
 
@@ -62,7 +64,9 @@ Template without secrets: `config/metricshub-lab.yaml.example`.
 - **TargetPollWorker** + **MonitoringPollScheduler** — parallel SSH poll (`monitoring.poll.pool-size`, default 8); TCP connect timeout 5 s (`monitoring.ssh.connect-timeout-sec`).
 - **TargetPollCircuitBreaker** — after N connect failures, target is probed rarely (not skipped via config).
 - **StationHealthService** — API/WS status: `online` | `stale` | `offline` from `station_targets.last_seen_at` (no frontend 120 s hold).
-- **TargetRegistryService** — sync `station_targets` from topology DEVICE nodes + optional AD (`monitoring.discovery.ad.enabled=true` in dev).
+- **DnsZoneDiscoveryService** — DNS zone walk `lab.local` (subnet filter) → `station_targets`.
+- **TargetRegistryService** — merge dns + topology; disable DNS targets after missed cycles.
+- **MetricshubConfigGeneratorService** — dynamic MH yaml from enabled targets (FQDN).
 - **WebSocket** — `/topic/station-updates` (single station patch) and debounced `/topic/stations` (full list).
 
 Key properties: see `application.properties` and `application-dev.properties`.

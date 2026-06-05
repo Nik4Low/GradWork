@@ -1,6 +1,6 @@
 # GradWork — MCHS Monitoring (курсовой проект)
 
-Визуализация топологии сети МЧС: Spring Boot backend, Vue 3 frontend, PostgreSQL, мониторинг lab-хостов (lab-dc, lab-dev, ws01) через **MetricsHub** + SSH supplement.
+Визуализация топологии сети МЧС: Spring Boot backend, Vue 3 frontend, PostgreSQL, динамический мониторинг lab-хостов через **DNS discovery** + централизованный **MetricsHub** (OTLP-only, без дублирования SSH на backend).
 
 Репозиторий: [github.com/Nik4Low/GradWork](https://github.com/Nik4Low/GradWork)
 
@@ -31,7 +31,9 @@ cd CoursePaper\Backend\scripts
 .\run-all-dev.ps1
 ```
 
-Порядок: MetricsHub (31888) → Backend (8083) → Frontend (8080).
+Порядок: Backend (8083) → пауза discovery → MetricsHub (31888) → Frontend (8080).
+
+**Prerequisites:** на lab-dev доступ к DNS zone walk на lab-dc (`Get-DnsServerResourceRecord`), Machine env `WINRM_USER` / `WINRM_PASSWORD`.
 
 | Сервис | URL |
 |--------|-----|
@@ -77,9 +79,11 @@ cd CoursePaper\Backend\scripts
 | `MonitoringPollScheduler` + пул потоков | Параллельный опрос каждой цели из `station_targets` |
 | `TargetPollCircuitBreaker` | После 3 connect-fail — редкий probe, не нагрузка на мёртвый хост |
 | `StationHealthService` | Единый статус API/UI: `online` / `stale` / `offline` по `lastSeenAt` |
-| `TargetRegistryService` | Sync целей из топологии (DEVICE) + опционально AD |
+| `DnsZoneDiscoveryService` | A-записи `lab.local` в подсети 192.168.10.0/24 |
+| `TargetRegistryService` | Merge dns + topology → `station_targets`, lifecycle disable |
+| `MetricshubConfigGeneratorService` | Динамический `metricshub.yaml` (FQDN, не IP) |
 | `MetricsBroadcaster` | WS patch `/topic/station-updates` + debounced `/topic/stations` |
-| MetricsHub OTLP | Push метрик на `POST /internal/v1/metrics` |
+| MetricsHub OTLP | Единственный канал опроса → `POST /internal/v1/metrics` |
 
 ```mermaid
 flowchart LR
@@ -113,14 +117,14 @@ flowchart LR
 | `monitoring.poll.pool-size` | 8 | Параллельные опросы |
 | `monitoring.ssh.connect-timeout-sec` | 5 | TCP connect |
 | `monitoring.ssh.command-timeout-sec` | 25 | PowerShell на хосте |
-| `monitoring.health.stale-after-sec` | 25 | Нет данных → stale |
-| `monitoring.health.offline-after-sec` | 90 | Нет данных → offline |
+| `monitoring.health.stale-after-sec` | 40 | Нет данных → stale |
+| `monitoring.health.offline-after-sec` | 120 | Нет данных → offline |
+| `monitoring.discovery.dns.enabled` | true (dev) | DNS zone walk lab.local |
+| `monitoring.metricshub.supplement-ssh` | false | Без backend SSH |
 | `monitoring.circuit.failure-threshold` | 3 | Открыть circuit |
 | `monitoring.circuit.open-duration-sec` | 300 | Длительность open |
 | `monitoring.discovery.interval-ms` | 300000 | Sync station_targets |
-| `monitoring.metricshub.skip-ssh-if-otlp-fresh-sec` | 20 | Не дублировать SSH после OTLP |
-
-Dev profile: `monitoring.transport=metricshub`, `supplement-ssh=true`, `discovery.ad.enabled=true`.
+Dev profile: `monitoring.transport=metricshub`, `supplement-ssh=false`, `discovery.dns.enabled=true`, `discovery.ad.enabled=false`.
 
 ---
 

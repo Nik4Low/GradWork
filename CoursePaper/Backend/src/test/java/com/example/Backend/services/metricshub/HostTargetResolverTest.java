@@ -29,7 +29,8 @@ class HostTargetResolverTest {
         StationTarget dc = new StationTarget();
         dc.setId("lab-dc");
         dc.setHostname("lab-dc.lab.local");
-        when(stationTargetRepo.findAll()).thenReturn(List.of(dc));
+        dc.setEnabled(true);
+        when(stationTargetRepo.findAllByEnabledTrue()).thenReturn(List.of(dc));
 
         Optional<String> id = resolver.resolveNodeId("LAB-DC");
         assertTrue(id.isPresent());
@@ -39,5 +40,13 @@ class HostTargetResolverTest {
     @Test
     void shortHostname_stripsDomain() {
         assertEquals("ws01", HostTargetResolver.shortHostname("ws01.lab.local"));
+    }
+
+    @Test
+    void resolveNodeId_unknownHost_returnsEmpty() {
+        when(stationTargetRepo.findAllByEnabledTrue()).thenReturn(List.of());
+
+        Optional<String> id = resolver.resolveNodeId("domaindnszones.lab.local");
+        assertTrue(id.isEmpty());
     }
 }

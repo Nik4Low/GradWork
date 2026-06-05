@@ -30,6 +30,15 @@ public class StationTarget {
     @Column(name = "last_error", length = 1024)
     private String lastError;
 
+    @Column(name = "discovery_source", length = 32)
+    private String discoverySource;
+
+    @Column(name = "last_discovered_at")
+    private LocalDateTime lastDiscoveredAt;
+
+    @Column(name = "missing_discovery_cycles", nullable = false)
+    private int missingDiscoveryCycles = 0;
+
     public StationTarget() {}
 
     public String getId() { return id; }
@@ -50,7 +59,18 @@ public class StationTarget {
     public String getLastError() { return lastError; }
     public void setLastError(String lastError) { this.lastError = lastError; }
 
-    /** Hostname or IP used for WinRM / Test-Connection. */
+    public String getDiscoverySource() { return discoverySource; }
+    public void setDiscoverySource(String discoverySource) { this.discoverySource = discoverySource; }
+
+    public LocalDateTime getLastDiscoveredAt() { return lastDiscoveredAt; }
+    public void setLastDiscoveredAt(LocalDateTime lastDiscoveredAt) { this.lastDiscoveredAt = lastDiscoveredAt; }
+
+    public int getMissingDiscoveryCycles() { return missingDiscoveryCycles; }
+    public void setMissingDiscoveryCycles(int missingDiscoveryCycles) {
+        this.missingDiscoveryCycles = missingDiscoveryCycles;
+    }
+
+    /** Hostname or IP used for SSH polling and connectivity checks. */
     public String connectionHost() {
         if (ipOverride != null && !ipOverride.isBlank()) {
             return ipOverride.trim();

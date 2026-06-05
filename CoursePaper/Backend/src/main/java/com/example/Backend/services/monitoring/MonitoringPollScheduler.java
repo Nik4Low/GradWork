@@ -14,6 +14,7 @@ import com.example.Backend.config.SshProperties;
 import com.example.Backend.entities.StationTarget;
 import com.example.Backend.repos.StationTargetRepo;
 import com.example.Backend.services.MetricSnapshotProcessor;
+import com.example.Backend.services.monitoring.MonitoringTargetFilter;
 
 @Service
 @ConditionalOnExpression(
@@ -49,7 +50,9 @@ public class MonitoringPollScheduler {
             return;
         }
 
-        List<StationTarget> targets = targetRepo.findAllByEnabledTrue();
+        List<StationTarget> targets = targetRepo.findAllByEnabledTrue().stream()
+                .filter(MonitoringTargetFilter::isMonitorableTarget)
+                .toList();
         if (targets.isEmpty()) {
             log.debug("SSH collector: no enabled station targets");
             return;

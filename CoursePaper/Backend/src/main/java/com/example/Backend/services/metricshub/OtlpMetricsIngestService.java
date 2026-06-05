@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -64,15 +65,29 @@ public class OtlpMetricsIngestService {
             }
             Map<String, String> attrs = attributesToMap(resourceMetrics.getResource().getAttributesList());
             String hostLabel = firstNonBlank(attrs.get("host.name"), snap.getHostname());
-            String nodeId = hostTargetResolver.resolveNodeId(hostLabel).orElse(null);
+            Optional<String> nodeIdOpt = hostTargetResolver.resolveNodeId(hostLabel);
+            if (nodeIdOpt.isEmpty()) {
+                log.debug("Ignoring OTLP metrics for unregistered host: {}", hostLabel);
+                continue;
+            }
+            String nodeId = nodeIdOpt.get();
             snapshotProcessor.saveAndApply(snap, nodeId);
-            touchLastSeen(nodeId);
+            if (shouldRefreshLastSeen(snap)) {
+                touchLastSeen(nodeId);
+            }
             eventPublisher.publishEvent(new MetricsUpdatedEvent(this, nodeId));
             anyApplied = true;
         }
         if (anyApplied) {
             snapshotProcessor.ensureEdgesForMainLevel();
         }
+    }
+
+    private static boolean shouldRefreshLastSeen(MetricSnapshot snap) {
+        if (snap == null || "offline".equalsIgnoreCase(snap.getStatus())) {
+            return false;
+        }
+        return snap.getCpuPercent() != null || snap.getRamUsedPercent() != null;
     }
 
     private void touchLastSeen(String nodeId) {
@@ -102,6 +117,9 @@ public class OtlpMetricsIngestService {
         Double cpuPercent = null;
         Double memoryPercent = null;
         Double hostObserved = null;
+        Long networkIn = null;
+        Long networkOut = null;
+        Map<String, Double> diskByMount = new HashMap<>();
 
         for (ScopeMetrics scopeMetrics : resourceMetrics.getScopeMetricsList()) {
             for (Metric metric : scopeMetrics.getMetricsList()) {
@@ -120,6 +138,16 @@ public class OtlpMetricsIngestService {
                 } else if (name.startsWith("system.memory.utilization")
                         || "system.memory.usage".equals(name)) {
                     memoryPercent = combinePercent(memoryPercent, value);
+                } else if (name.startsWith("system.network.io")) {
+                    long bytes = value.longValue();
+                    if (name.contains("direction=\"receive\"") || name.contains("direction=receive")) {
+                        networkIn = combineCounter(networkIn, bytes);
+                    } else if (name.contains("direction=\"transmit\"") || name.contains("direction=transmit")) {
+                        networkOut = combineCounter(networkOut, bytes);
+                    }
+                } else if (name.startsWith("system.filesystem.utilization")) {
+                    String mount = extractMountLabel(name);
+                    diskByMount.put(mount, combinePercent(diskByMount.get(mount), value));
                 }
             }
         }
@@ -133,6 +161,15 @@ public class OtlpMetricsIngestService {
         }
         if (memoryPercent != null) {
             snap.setRamUsedPercent(memoryPercent);
+        }
+        if (networkIn != null) {
+            snap.setNetworkInBytesPerSec(networkIn);
+        }
+        if (networkOut != null) {
+            snap.setNetworkOutBytesPerSec(networkOut);
+        }
+        if (!diskByMount.isEmpty()) {
+            snap.setDiskUsageJson(buildDiskJson(diskByMount));
         }
 
         if (hostObserved != null) {
@@ -185,6 +222,44 @@ public class OtlpMetricsIngestService {
             return pct;
         }
         return Math.min(100.0, existing + pct);
+    }
+
+    private static Long combineCounter(Long existing, long raw) {
+        if (existing == null) {
+            return raw;
+        }
+        return existing + raw;
+    }
+
+    private static String extractMountLabel(String metricName) {
+        int idx = metricName.indexOf("mountpoint=");
+        if (idx < 0) {
+            return "disk";
+        }
+        String tail = metricName.substring(idx + "mountpoint=".length());
+        if (tail.startsWith("\"")) {
+            int end = tail.indexOf('"', 1);
+            return end > 1 ? tail.substring(1, end) : "disk";
+        }
+        int end = tail.indexOf(' ');
+        return end > 0 ? tail.substring(0, end) : tail;
+    }
+
+    private static String buildDiskJson(Map<String, Double> diskByMount) {
+        StringBuilder sb = new StringBuilder("[");
+        boolean first = true;
+        for (Map.Entry<String, Double> entry : diskByMount.entrySet()) {
+            if (!first) {
+                sb.append(',');
+            }
+            first = false;
+            sb.append("{\"mount\":\"")
+                    .append(entry.getKey().replace("\"", "\\\""))
+                    .append("\",\"usedPercent\":")
+                    .append(String.format(java.util.Locale.ROOT, "%.1f", entry.getValue()))
+                    .append('}');
+        }
+        return sb.append(']').toString();
     }
 
     private static Map<String, String> attributesToMap(List<KeyValue> attributes) {

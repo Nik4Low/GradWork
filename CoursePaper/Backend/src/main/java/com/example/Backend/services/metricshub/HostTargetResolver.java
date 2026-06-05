@@ -1,7 +1,6 @@
 package com.example.Backend.services.metricshub;
 
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.stereotype.Component;
@@ -25,12 +24,12 @@ public class HostTargetResolver {
         String normalized = hostName.trim();
         String shortName = shortHostname(normalized);
 
-        for (StationTarget target : stationTargetRepo.findAll()) {
+        for (StationTarget target : stationTargetRepo.findAllByEnabledTrue()) {
             if (matches(target, normalized, shortName)) {
                 return Optional.of(target.getId());
             }
         }
-        return Optional.of(shortName.toLowerCase(Locale.ROOT));
+        return Optional.empty();
     }
 
     private static boolean matches(StationTarget target, String hostName, String shortName) {
@@ -43,19 +42,7 @@ public class HostTargetResolver {
         if (target.getHostname() != null && shortName.equalsIgnoreCase(shortHostname(target.getHostname()))) {
             return true;
         }
-        return labelMatches(target.getId(), hostName);
-    }
-
-    private static boolean labelMatches(String id, String hostName) {
-        if (id == null) {
-            return false;
-        }
-        Map<String, String> labels = Map.of(
-                "lab-dc", "LAB-DC",
-                "lab-dev", "LAB-DEV",
-                "ws01", "WS01");
-        String label = labels.get(id.toLowerCase(Locale.ROOT));
-        return label != null && label.equalsIgnoreCase(hostName.trim());
+        return false;
     }
 
     static String shortHostname(String host) {

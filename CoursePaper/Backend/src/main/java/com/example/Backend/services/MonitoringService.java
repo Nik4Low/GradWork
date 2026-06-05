@@ -38,22 +38,22 @@ public class MonitoringService {
 
     public List<StationDto> getStations() {
         Map<String, StationTarget> targetsById = new HashMap<>();
-        for (StationTarget t : stationTargetRepo.findAll()) {
+        for (StationTarget t : stationTargetRepo.findAllByEnabledTrue()) {
             targetsById.put(t.getId(), t);
         }
 
         List<StationDto> stations = new ArrayList<>();
         for (Node node : nodeRepo.findAll()) {
-            if (node.getDeviceType() != null && !node.getDeviceType().isBlank()) {
-                StationDto dto = nodeMapper.toStationDto(node);
-                StationTarget target = targetsById.get(node.getNodeId());
-                if (target != null) {
-                    stationHealthService.applyToDto(dto, target);
-                } else {
-                    stationHealthService.applyToDto(dto, node.getNodeId());
-                }
-                stations.add(dto);
+            if (node.getDeviceType() == null || node.getDeviceType().isBlank()) {
+                continue;
             }
+            StationTarget target = targetsById.get(node.getNodeId());
+            if (target == null) {
+                continue;
+            }
+            StationDto dto = nodeMapper.toStationDto(node);
+            stationHealthService.applyToDto(dto, target);
+            stations.add(dto);
         }
         return stations;
     }

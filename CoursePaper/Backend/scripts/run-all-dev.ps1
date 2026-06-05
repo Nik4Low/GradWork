@@ -1,4 +1,4 @@
-# Start MetricsHub, Backend, and Frontend in separate windows (in order).
+# Start Backend, MetricsHub, and Frontend in separate windows (Backend first for OTLP + DNS discovery).
 $ErrorActionPreference = "Stop"
 
 $backendScripts = $PSScriptRoot
@@ -58,21 +58,24 @@ function Start-DevWindow {
 
 Write-Host ""
 Write-Host "=== MCHS dev stack ===" -ForegroundColor Cyan
-Write-Host "Opens 3 windows: MetricsHub -> Backend -> Frontend"
+Write-Host "Opens 3 windows: Backend -> MetricsHub -> Frontend"
 Write-Host ""
-
-if (-not (Test-ListenPort -Port 31888)) {
-    Start-DevWindow -Title "MCHS MetricsHub" -ScriptPath $metricshubScript
-    Wait-ListenPort -Port 31888 -Label "MetricsHub" -TimeoutSec 120 | Out-Null
-} else {
-    Write-Host "MetricsHub already on port 31888." -ForegroundColor Yellow
-}
 
 if (-not (Test-ListenPort -Port 8083)) {
     Start-DevWindow -Title "MCHS Backend" -ScriptPath $backendScript
     Wait-ListenPort -Port 8083 -Label "Backend" -TimeoutSec 180 | Out-Null
 } else {
     Write-Host "Backend already on port 8083." -ForegroundColor Yellow
+}
+
+# Allow TargetRegistryService initial discovery + MH yaml generation before agent starts.
+Start-Sleep -Seconds 15
+
+if (-not (Test-ListenPort -Port 31888)) {
+    Start-DevWindow -Title "MCHS MetricsHub" -ScriptPath $metricshubScript
+    Wait-ListenPort -Port 31888 -Label "MetricsHub" -TimeoutSec 120 | Out-Null
+} else {
+    Write-Host "MetricsHub already on port 31888." -ForegroundColor Yellow
 }
 
 if (-not (Test-ListenPort -Port 8080)) {

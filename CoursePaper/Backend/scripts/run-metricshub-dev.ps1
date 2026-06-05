@@ -19,8 +19,26 @@ if (-not (Test-Path $configFile)) {
     Write-Host "Config missing; generating from template ..."
     & (Join-Path $PSScriptRoot "apply-metricshub-lab-config.ps1")
 }
+& (Join-Path $PSScriptRoot "install-mch-windows-ssh-connector.ps1")
 if (-not (Test-Path $log4jConfig)) {
     Copy-Item $log4jTemplate $log4jConfig -Force
+}
+
+$backendPort = 8083
+$backendUp = $null -ne (Get-NetTCPConnection -LocalPort $backendPort -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1)
+if (-not $backendUp) {
+    Write-Host ""
+    Write-Host "WARNING: Spring Backend is NOT listening on port $backendPort." -ForegroundColor Red
+    Write-Host "  MetricsHub will collect metrics but OTLP push will fail (ConnectException)." -ForegroundColor Yellow
+    Write-Host "  Start backend first: .\run-dev.ps1   or   .\run-all-dev.ps1" -ForegroundColor Yellow
+    Write-Host ""
+    $answer = Read-Host "Continue without backend? [y/N]"
+    if ($answer -notmatch '^[yY]') {
+        Write-Host "Aborted. Start backend, then re-run this script."
+        exit 1
+    }
+} else {
+    Write-Host "Backend detected on port $backendPort (OTLP target OK)." -ForegroundColor Green
 }
 
 $agentPort = 31888

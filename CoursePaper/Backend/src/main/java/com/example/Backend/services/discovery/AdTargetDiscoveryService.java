@@ -2,8 +2,6 @@ package com.example.Backend.services.discovery;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
-
 import javax.naming.directory.Attributes;
 
 import org.slf4j.Logger;
@@ -43,7 +41,7 @@ public class AdTargetDiscoveryService {
                 if (hostname == null || hostname.isBlank()) {
                     return null;
                 }
-                String id = sanitizeId(cn != null ? cn : hostname);
+                String id = DiscoveryIdSanitizer.sanitizeId(cn != null ? cn : hostname);
                 String ip = attribute(attrs, "ipHostNumber");
                 return new DiscoveredTarget(id, hostname.trim(), ip != null ? ip.trim() : null, "ad");
             }).stream().filter(t -> t != null).toList();
@@ -65,15 +63,4 @@ public class AdTargetDiscoveryService {
         return null;
     }
 
-    static String sanitizeId(String raw) {
-        if (raw == null) {
-            return "unknown";
-        }
-        String s = raw.trim().toLowerCase(Locale.ROOT);
-        int dot = s.indexOf('.');
-        if (dot > 0) {
-            s = s.substring(0, dot);
-        }
-        return s.replaceAll("[^a-z0-9_-]", "-");
-    }
 }
